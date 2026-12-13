@@ -95,7 +95,7 @@ export default function DashboardPage() {
             Discover concerts, tech summits, sports, and theatre across Gujarat (times shown in IST).
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3.5 py-1.5 text-xs font-semibold text-orange-800">
+        <div className="inline-flex w-fit shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-orange-50 px-3.5 py-1.5 text-xs font-semibold text-orange-800">
           <Calendar className="h-4 w-4 text-orange-600" />
           <span>{events.length} upcoming</span>
         </div>
