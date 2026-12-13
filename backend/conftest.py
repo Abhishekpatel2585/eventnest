@@ -1,14 +1,14 @@
-"""Pytest fixtures enforcing isolated MySQL test database usage."""
+"""Pytest fixtures enforcing isolated MySQL/MariaDB test database usage."""
 
 import pytest
 from django.conf import settings
+from django.db import connection
 
 
 @pytest.fixture(autouse=True, scope="session")
 def _verify_test_db_isolation(django_db_setup):
-    """Ensure tests run exclusively against an isolated test_* MySQL database."""
-    db_cfg = settings.DATABASES["default"]
-    assert db_cfg["ENGINE"] == "django.db.backends.mysql"
-    test_name = db_cfg["TEST"]["NAME"]
-    assert test_name != db_cfg["NAME"]
-    assert test_name.startswith("test_")
+    """Ensure tests run exclusively against an isolated test_* database."""
+    assert settings.DATABASES["default"]["ENGINE"] == "django.db.backends.mysql"
+    assert settings.TEST_DB_NAME != settings.DB_NAME
+    assert settings.TEST_DB_NAME.startswith("test_")
+    assert connection.settings_dict["NAME"] == settings.TEST_DB_NAME
