@@ -1,0 +1,32 @@
+# Environments & Secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Python / Django
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+.vite/
+
+# Database / Logs / OS
+*.sqlite3
+*.db
+*.log
+.DS_Store
+Thumbs.db
+*.bundle
+commit-msg.txt
