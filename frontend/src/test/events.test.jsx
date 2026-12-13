@@ -68,7 +68,7 @@ describe("Upcoming Events Dashboard and Search Filters", () => {
     expect(screen.getByText("GMDC Ground, Ahmedabad")).toBeInTheDocument();
     expect(screen.getByText(/₹799\.00/)).toBeInTheDocument();
     expect(screen.getByText(/120 seats/i)).toBeInTheDocument();
-    expect(screen.getByText(/IST/i)).toBeInTheDocument();
+    expect(screen.getByText(/15 Oct 2027, 07:30 pm IST/i)).toBeInTheDocument();
   });
 
   it("shows loading state and handles API error cleanly", async () => {

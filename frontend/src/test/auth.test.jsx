@@ -65,7 +65,7 @@ describe("Authentication, routing, refresh, expiry, and logout", () => {
     });
 
     expect(localStorage.getItem("eventnest_token")).toBe("jwt-access-token");
-    expect(await screen.findByText(/upcoming events/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /upcoming events/i })).toBeInTheDocument();
   });
 
   it("registers a new user and logs them into the dashboard", async () => {
@@ -92,7 +92,7 @@ describe("Authentication, routing, refresh, expiry, and logout", () => {
         password: "StrongPass123!",
       });
     });
-    expect(await screen.findByText(/upcoming events/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /upcoming events/i })).toBeInTheDocument();
   });
 
   it("restores authenticated session across refresh on deep link and logs out cleanly", async () => {
@@ -122,7 +122,7 @@ describe("Authentication, routing, refresh, expiry, and logout", () => {
     apiClient.get.mockResolvedValueOnce({ data: [] });
 
     renderAt("/");
-    expect(await screen.findByText(/upcoming events/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /upcoming events/i })).toBeInTheDocument();
 
     const handler = setAuthFailureHandler.mock.calls.at(-1)[0];
     act(() => {
