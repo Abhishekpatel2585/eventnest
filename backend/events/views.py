@@ -129,5 +129,10 @@ class EventDetailView(APIView):
     def delete(self, request, event_id: int):
         with transaction.atomic():
             event = get_object_or_404(Event.objects.select_for_update(), pk=event_id)
+            if event.bookings.exists():
+                return Response(
+                    {"detail": "Cannot delete event with existing bookings."},
+                    status=status.HTTP_409_CONFLICT,
+                )
             event.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
