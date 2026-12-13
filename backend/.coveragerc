@@ -1,0 +1,12 @@
+[run]
+source = users,events,bookings,config
+omit =
+    */migrations/*
+    */tests.py
+    */test_*.py
+    */management/*
+    config/asgi.py
+    config/wsgi.py
+
+[report]
+show_missing = True
