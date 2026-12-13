@@ -72,6 +72,12 @@ sequenceDiagram
 
 ## Local Setup
 
+### Prerequisites
+
+- Python 3.14+
+- Node.js 24+ and npm 11+
+- MariaDB 10.11+ (e.g., XAMPP) or MySQL 8.4+ with InnoDB enabled
+
 ### 1. Database Setup (MariaDB / MySQL)
 
 Create dedicated databases (`eventnest` and an isolated `test_eventnest`) and a dedicated local account (do not use `root` for application runtime):
@@ -97,7 +103,22 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Edit `backend/.env` and set `DJANGO_SECRET_KEY`, `DB_HOST=127.0.0.1`, `DB_PORT=3306` (XAMPP MariaDB; or `3307` for MySQL 8.0), `DB_NAME=eventnest`, `TEST_DB_NAME=test_eventnest`, `DB_USER=eventnest_app`, and `DB_PASSWORD`.
+Edit `backend/.env` using `backend/.env.example`:
+
+| Variable | Description | Example |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | Django cryptographic secret key | Long random string |
+| `DJANGO_DEBUG` | Enable debug mode locally (`True`/`False`) | `False` |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hosts | `localhost,127.0.0.1` |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origins | `http://localhost:5173,http://127.0.0.1:5173` |
+| `DB_HOST` | Database host | `127.0.0.1` |
+| `DB_PORT` | Database TCP port (`3306` XAMPP / `3307` MySQL 8) | `3306` |
+| `DB_NAME` | Primary application database | `eventnest` |
+| `TEST_DB_NAME` | Isolated test database (must differ from `DB_NAME`) | `test_eventnest` |
+| `DB_USER` | Dedicated database user | `eventnest_app` |
+| `DB_PASSWORD` | Password for `DB_USER` | Strong local password |
+| `JWT_ACCESS_MINUTES` | Access token lifetime (minutes) | `30` |
+| `JWT_REFRESH_DAYS` | Refresh token lifetime (days) | `1` |
 
 Apply migrations and seed sample upcoming Gujarat events:
 
@@ -155,12 +176,27 @@ Open `http://127.0.0.1:5173/` (Vite proxies `/api/*` to `http://127.0.0.1:8000`)
 | `GET` | `/api/bookings/me` | Authenticated | View current user's booking history |
 | `POST` | `/api/bookings/:id/cancel` | Owner | Cancel upcoming confirmed booking once and restore seats |
 
+## Business Rules Enforced
+
+- **Unique Event Codes**: Codes are trimmed and uppercased on create/update; duplicates are rejected (`400 Bad Request`). Unchanged code updates succeed.
+- **Strict Ticket & Seat Validation**: Booking (`{"tickets": N}`) and seat additions (`{"seats": N}`) accept positive integers only (`>= 1`), rejecting `0`, negatives, fractions, and booleans without mutating seat counts.
+- **Time Boundaries**: Past or already-started events cannot be booked (`start_time <= now` rejected) and cannot be cancelled once started.
+- **Immutable Price Snapshots**: Each booking stores `unit_price` at booking time and server-computed `total_price = unit_price × tickets` (`Decimal`), immune to client payload tampering or later event price edits.
+- **Owner-Only Single Cancellation**: Only the booking owner can view (`GET /api/bookings/me`) or cancel (`POST /api/bookings/:id/cancel`) once before start, restoring seats once and preserving cancelled history.
+- **Historical Integrity**: Events with existing bookings return `409 Conflict` on `DELETE /api/events/:id`.
+
 ## Design Decisions & Assumptions
 
 - **Exact Routes Without Redirects**: `APPEND_SLASH = False` and slashless URL definitions ensure HTTP clients never hit `301` trailing-slash redirects.
 - **Database Isolation**: `config/settings.py` raises `ImproperlyConfigured` if `TEST_DB_NAME == DB_NAME`, and `conftest.py` asserts tests execute strictly against `test_eventnest`.
 - **Stale Seat Overwrite Prevention**: `PUT /api/events/:id` acquires `select_for_update()` and makes `seats_available` optional so editing event details/price never clobbers concurrent bookings; seat additions use `/api/events/:id/add-seats`.
 - **Money & Timezones**: Prices use `DecimalField` (`unit_price` snapshotted on `Booking`); timestamps are stored in UTC and formatted in `Asia/Kolkata` (`IST`) on the frontend.
+
+## Known Limitations
+
+- Single-node local development deployment (`runserver` + Vite dev server); production WSGI/ASGI serving (e.g., Gunicorn/Waitress) and static asset serving are not configured for deployment.
+- No payment gateway integration (bookings confirm immediately upon atomic seat reservation).
+- Initial admin accounts are provisioned securely via CLI (`create_admin` or `createsuperuser`) rather than self-registration.
 
 ## TDD Workflow & Automated Tests
 
@@ -182,15 +218,21 @@ Every frontend and backend feature followed **Red → Green** commit discipline 
 
 ### Latest Observed Test Results
 
-- **Backend (`pytest`)**: **25 passed, 0 failed** (including 5 multi-connection MariaDB/InnoDB concurrency & rollback tests and the `TEST101` E2E sequence); **91% statement coverage** across `users`, `events`, `bookings`, and `config`.
+- **Backend (`pytest`)**: **25 passed, 0 failed, 0 skipped** (including 5 multi-connection MariaDB/InnoDB concurrency & rollback tests and the `TEST101` E2E sequence); **91% statement coverage** across `users`, `events`, `bookings`, and `config`.
   - Report: [Backend Test Report](reports/backend-tests.html) | [Backend Coverage](reports/backend-coverage/index.html)
-- **Frontend (`vitest`)**: **17 passed, 0 failed** across 5 test suites (`auth`, `events`, `booking`, `myBookings`, `admin`); **93.18% statement coverage**; `vite build` passes cleanly.
-  - Report: [Frontend Coverage](reports/frontend-coverage/index.html)
+- **Frontend (`vitest`)**: **17 passed, 0 failed, 0 skipped** across 5 test suites (`auth`, `events`, `booking`, `myBookings`, `admin`); **93.18% statement coverage**; `vite build` passes cleanly.
+  - Report: [Frontend Test Results (JSON)](reports/frontend-tests.json) | [Frontend Coverage](reports/frontend-coverage/index.html)
 
 ## Screenshots
 
 - **Upcoming Events Dashboard (Desktop 1440px)**:
   ![Dashboard Desktop](screenshots/dashboard-desktop.png)
+- **Booking Modal with Live Total**:
+  ![Booking Modal](screenshots/booking-modal.png)
+- **My Bookings & Conditional Cancellation**:
+  ![My Bookings](screenshots/my-bookings.png)
+- **Admin Manage Events & Add Seats**:
+  ![Admin Events](screenshots/admin-events.png)
 - **Upcoming Events Dashboard (Mobile 375px)**:
   ![Dashboard Mobile](screenshots/dashboard-mobile.png)
 
