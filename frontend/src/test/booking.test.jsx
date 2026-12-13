@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,7 +64,7 @@ function renderDashboard() {
 
 describe("Event Booking Modal, Live Totals, and Disabled States", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     localStorage.clear();
   });
 
@@ -96,8 +96,9 @@ describe("Event Booking Modal, Live Totals, and Disabled States", () => {
     renderDashboard();
     await user.click(await screen.findByRole("button", { name: /^book$/i }));
 
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText(/₹799\.00/)).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/₹799\.00/).length).toBeGreaterThanOrEqual(1);
 
     const qtyInput = screen.getByLabelText(/number of tickets/i);
     await user.clear(qtyInput);

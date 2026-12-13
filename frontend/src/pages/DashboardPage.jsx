@@ -1,6 +1,7 @@
-import { AlertCircle, Calendar, Loader2 } from "lucide-react";
+import { AlertCircle, Calendar, CheckCircle2, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "../api/client";
+import BookModal from "../components/BookModal";
 import EventCard from "../components/EventCard";
 import EventFilters from "../components/EventFilters";
 
@@ -30,6 +31,8 @@ export default function DashboardPage() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [successMessage, setSuccessMessage] = useState("");
 
   const fetchAllEvents = useCallback(async () => {
     setLoading(true);
@@ -71,6 +74,18 @@ export default function DashboardPage() {
     await fetchAllEvents();
   };
 
+  const handleBooked = (eventId, qty, booking) => {
+    setEvents((prev) =>
+      prev.map((ev) =>
+        ev.id === eventId ? { ...ev, seats_available: Math.max(0, ev.seats_available - qty) } : ev
+      )
+    );
+    setSuccessMessage(
+      `Booking confirmed for ${qty} ticket(s) — total ₹${Number(booking?.total_price ?? 0).toFixed(2)}.`
+    );
+    setSelectedEvent(null);
+  };
+
   return (
     <section className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -93,6 +108,16 @@ export default function DashboardPage() {
         onReset={handleReset}
         loading={loading}
       />
+
+      {successMessage && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{successMessage}</span>
+        </div>
+      )}
 
       {error && (
         <div
@@ -117,9 +142,17 @@ export default function DashboardPage() {
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} />
+            <EventCard key={event.id} event={event} onBookClick={setSelectedEvent} />
           ))}
         </div>
+      )}
+
+      {selectedEvent && (
+        <BookModal
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onBooked={handleBooked}
+        />
       )}
     </section>
   );
