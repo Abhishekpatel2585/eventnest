@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -125,7 +125,9 @@ describe("Authentication, routing, refresh, expiry, and logout", () => {
     expect(await screen.findByText(/upcoming events/i)).toBeInTheDocument();
 
     const handler = setAuthFailureHandler.mock.calls.at(-1)[0];
-    handler();
+    act(() => {
+      handler();
+    });
 
     expect(await screen.findByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(localStorage.getItem("eventnest_token")).toBeNull();
